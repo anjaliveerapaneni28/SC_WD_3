@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Quiz App</title>
+  <style>
+body {
+  font-family: "Outfit", sans-serif;
+  background: linear-gradient(135deg, #2E3192, #1BFFFF);
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.quiz-container {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 24px;
+  padding: 40px 50px;
+  width: 90%;
+  max-width: 520px;
+  text-align: center;
+  box-shadow: 0 8px 35px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s ease;
+}
+
+.quiz-container:hover {
+  transform: scale(1.02);
+}
+
+
+
+#options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+button {
+  padding: 12px 15px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 500;
+}
+
+.option-btn {
+  background: rgba(255, 255, 255, 0.9);
+  color: black;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+.option-btn:hover:not(:disabled) {
+  background: linear-gradient(90deg, #6a11cb, #2575fc);
+  color: #fff;
+  transform: translateY(-3px);
+  box-shadow: 0 0 12px rgba(37, 117, 252, 0.6);
+}
+
+.btn {
+  background: linear-gradient(90deg, #ff4b1f, #ff9068);
+  color: #fff;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.btn:hover:not(:disabled) {
+  background: linear-gradient(90deg, #ff7b00, #ff00c8);
+  box-shadow: 0 0 15px rgba(255, 123, 0, 0.8);
+  transform: translateY(-2px);
+}
+
+input[type="text"] {
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  width: 100%;
+  font-size: 1rem;
+  margin-bottom: 15px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #222;
+  outline: none;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.15);
+}
+
+input[type="text"]:focus {
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.7);
+}
+
+#next-btn {
+  display: none;
+  background: linear-gradient(90deg, #00c6ff, #0072ff);
+  color: #fff;
+  font-weight: 700;
+  border-radius: 10px;
+}
+
+#next-btn:hover {
+  box-shadow: 0 0 15px rgba(0, 114, 255, 0.8);
+}
+
+#score {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-top: 25px;
+  color: #fff;
+  background-color: #2E3192;
+  text-shadow: 0 0 10px rgba(124, 63, 216, 0.7);
+}
+
+label {
+  background: rgba(255, 255, 255, 0.85);
+  color: #111;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.3s ease;
+  font-weight: 500;
+}
+
+label:hover:not(:disabled) {
+  background: linear-gradient(90deg, #43cea2, #185a9d);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 0 10px rgba(67, 206, 162, 0.6);
+}
+</style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h2 id="question">Loading...</h2>
+    <div id="options"></div>
+    <button id="next-btn">Next</button>
+    <div id="score"></div>
+  </div>
+
+ 
+    <script>
+  const quizData = [
+    {
+      type: "single",
+      question: "Which language is used to style web pages?",
+      options: ["HTML", "CSS", "Python", "C++"],
+      answer: "CSS",
+    },
+    {
+      type: "multi",
+      question: "Which of these are programming languages?",
+      options: ["Python", "HTML", "C++", "CSS"],
+      answer: ["Python", "C++"],
+    },
+    {
+      type: "fill",
+      question: "Fill in the blank: HTML stands for ______.",
+      answer: "HyperText Markup Language",
+    },
+  ];
+
+  let index = 0, score = 0;
+
+  const qEl = document.getElementById("question"),
+        optEl = document.getElementById("options"),
+        nextBtn = document.getElementById("next-btn"),
+        scoreEl = document.getElementById("score");
+
+  const showQuestion = () => {
+    const q = quizData[index];
+    qEl.textContent = q.question;
+    optEl.innerHTML = "";
+    nextBtn.style.display = "none";
+
+    if (q.type === "single") {
+      q.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.className = "option-btn";
+        btn.onclick = () => checkAnswer(opt);
+        optEl.appendChild(btn);
+      });
+    }
+
+    if (q.type === "multi") {
+      q.options.forEach(opt => {
+        const label = document.createElement("label");
+        label.innerHTML = `<input type="checkbox" value="${opt}"> ${opt}`;
+        optEl.appendChild(label);
+      });
+      makeButton("Submit", () => {
+        const selected = [...optEl.querySelectorAll("input:checked")].map(cb => cb.value);
+        checkAnswer(selected);
+      });
+    }
+
+    if (q.type === "fill") {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "Answer here...";
+      input.className = "fill-input";
+      optEl.appendChild(input);
+      makeButton("Submit", () => checkAnswer(input.value.trim()));
+    }
+  };
+
+  const makeButton = (text, action) => {
+    const btn = document.createElement("button");
+    btn.textContent = text;
+    btn.className = "btn";
+    btn.onclick = action;
+    optEl.appendChild(btn);
+  };
+
+  const checkAnswer = (selected) => {
+    const q = quizData[index];
+    const correct = q.answer;
+
+    // ---- Single Choice ----
+    if (q.type === "single") {
+      [...optEl.children].forEach(btn => {
+        if (btn.tagName === "BUTTON") {
+          btn.disabled = true;
+          btn.style.background =
+            btn.textContent === correct ? "green" :
+            btn.textContent === selected ? "red" : "#fff";
+        }
+      });
+      if (selected === correct) score++;
+    }
+
+    // ---- Multiple Choice ----
+    if (q.type === "multi") {
+      const selectedSet = new Set(selected),
+            correctSet = new Set(correct),
+            allCorrect = selected.length === correct.length &&
+                         selected.every(v => correct.includes(v));
+      if (allCorrect) score++;
+      optEl.querySelectorAll("input").forEach(cb => {
+        cb.disabled = true;
+        cb.parentElement.style.color = correctSet.has(cb.value)
+          ? "green"
+          : selectedSet.has(cb.value) ? "red" : "#fff";
+      });
+    }
+
+    // ---- Fill in the Blank ----
+    if (q.type === "fill") {
+      const input = document.querySelector(".fill-input");
+      input.disabled = true;
+
+      // ✅ Case-insensitive + space-tolerant comparison
+      const userAnswer = selected.trim().toLowerCase();
+      const correctAnswer = correct.trim().toLowerCase();
+
+      const isCorrect = userAnswer === correctAnswer;
+
+      input.style.border = isCorrect ? "2px solid green" : "2px solid red";
+
+      if (isCorrect) score++;
+      else {
+        const msg = document.createElement("p");
+        msg.textContent = `Correct answer: ${correct}`;
+        msg.style.color = "lightgreen";
+        optEl.appendChild(msg);
+      }
+    }
+
+    nextBtn.style.display = "block";
+  };
+
+  nextBtn.onclick = () => {
+    index++;
+    index < quizData.length ? showQuestion() : showScore();
+  };
+
+  const showScore = () => {
+    qEl.style.display = "none";
+    optEl.style.display = "none";
+    nextBtn.style.display = "none";
+    scoreEl.textContent = `Your final score: ${score} / ${quizData.length}`;
+  };
+
+  showQuestion();
+</script>
+
+
+
+
+</body>
+</html>
